@@ -663,7 +663,7 @@ def rastrigin_stability_experiment(
 
     adam_success = 0
     ga_success = 0
-    threshold = 1e-4
+    threshold = 0.5
 
     for _ in range(n_starts):
         x0 = rng.uniform(-5.12, 5.12, size=2)
@@ -696,7 +696,55 @@ def rastrigin_stability_experiment(
 
     return adam_rate, ga_rate
 
+def plot_lr_sensitivity(save_path: Path) -> None:
+    """
+    Эксперимент 1: Чувствительность к скорости обучения (Learning Rate).
+    Демонстрирует расходимость GD при превышении условия устойчивости
+    и стабильность Adam благодаря адаптивному шагу.
+    """
+    func = QuadraticBowl()
+    x0 = np.array([2.0, 1.0], dtype=float)
+    lrs = [1e-4, 1e-3, 1e-2, 1e-1, 0.25]  # Сетка из задания
+    iterations = 100
 
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+
+    # --- График для GD ---
+    for lr in lrs:
+        opt = GradientDescent(lr=lr, max_iter=iterations)
+        res = opt.optimize(func, x0)
+        losses = np.asarray(res.loss_history)
+        losses = np.maximum(losses, 1e-16)  # Защита от log(0)
+        
+        # Если расходимость, логарифм улетит в бесконечность, 
+        # поэтому ограничим график по Y для красоты
+        axes[0].semilogy(np.arange(losses.size), losses, label=f"lr={lr}")
+
+    axes[0].set_title("GD: Чувствительность к Learning Rate")
+    axes[0].set_xlabel("Итерация")
+    axes[0].set_ylabel("log(f(w) - f*)")
+    axes[0].set_ylim(1e-8, 1e5)  # Ограничиваем, чтобы увидеть расходимость
+    axes[0].legend()
+    axes[0].grid(True, which="both", alpha=0.3)
+
+    # --- График для Adam ---
+    for lr in lrs:
+        opt = AdamOptimizer(lr=lr, max_iter=iterations)
+        res = opt.optimize(func, x0)
+        losses = np.asarray(res.loss_history)
+        losses = np.maximum(losses, 1e-16)
+        
+        axes[1].semilogy(np.arange(losses.size), losses, label=f"lr={lr}")
+
+    axes[1].set_title("Adam: Чувствительность к Learning Rate")
+    axes[1].set_xlabel("Итерация")
+    axes[1].set_ylabel("log(f(w) - f*)")
+    axes[1].legend()
+    axes[1].grid(True, which="both", alpha=0.3)
+
+    fig.tight_layout()
+    fig.savefig(save_path, dpi=160)
+    plt.close(fig)
 # =============================================================================
 # 4. ML-задача на PyTorch
 # =============================================================================
@@ -947,6 +995,12 @@ def main() -> None:
         title="QuadraticBowl: кривые сходимости",
         save_path=output_dir / "quadratic_convergence.png",
     )
+
+    # --- ДОБАВЛЯЕМ НОВЫЙ ВЫЗОВ ---
+    plot_lr_sensitivity(
+        save_path=output_dir / "lr_sensitivity.png"
+    )
+    # ------------------------------
 
     # -------------------------------------------------------------------------
     # Эксперимент 2. Rosenbrock: траектории и сходимость.
