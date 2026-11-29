@@ -1,20 +1,7 @@
-"""
-Сравнительный анализ алгоритмов оптимизации при обучении ML-моделей.
-
-Реализовано:
-1. Синтетические функции: QuadraticBowl, Rosenbrock, Rastrigin.
-2. Оптимизаторы на NumPy: GD, SGD+Momentum, Adam, GA.
-3. Обёртка L-BFGS через scipy.optimize.
-4. MLP-классификация на PyTorch: make_moons, BCEWithLogitsLoss, L2.
-5. Эксперименты и визуализация.
-"""
-
 from __future__ import annotations
-
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
-
 import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
@@ -22,23 +9,14 @@ from scipy.optimize import minimize
 from sklearn.datasets import make_moons
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
-
 import torch
 from torch import nn
-
 
 Vector = NDArray[np.float64]
 LossHistory = List[float]
 Trajectory = List[Vector]
 
-
-# =============================================================================
-# 1. Синтетические тестовые функции
-# =============================================================================
-
-
 class TestFunction:
-    """Базовый интерфейс тестовой функции."""
 
     name: str = "TestFunction"
     x_star: Vector
@@ -53,14 +31,6 @@ class TestFunction:
 
 
 class QuadraticBowl(TestFunction):
-    """
-    Квадратичный овраг:
-        f(x, y) = 0.5 * x^2 + 10 * y^2
-
-    Градиент:
-        df/dx = x
-        df/dy = 20 * y
-    """
 
     name = "QuadraticBowl"
 
@@ -79,14 +49,6 @@ class QuadraticBowl(TestFunction):
 
 
 class Rosenbrock(TestFunction):
-    """
-    Функция Розенброка:
-        f(x, y) = (1 - x)^2 + 100 * (y - x^2)^2
-
-    Градиент:
-        df/dx = -2 * (1 - x) - 400 * x * (y - x^2)
-        df/dy = 200 * (y - x^2)
-    """
 
     name = "Rosenbrock"
 
@@ -105,16 +67,7 @@ class Rosenbrock(TestFunction):
         gy = 200.0 * (x[1] - x[0] ** 2)
         return np.array([gx, gy], dtype=float)
 
-
 class Rastrigin(TestFunction):
-    """
-    Многоэкстремальная функция Растригина:
-        f(x, y) = 20 + x^2 - 10*cos(2*pi*x) + y^2 - 10*cos(2*pi*y)
-
-    Градиент:
-        df/dx = 2*x + 20*pi*sin(2*pi*x)
-        df/dy = 2*y + 20*pi*sin(2*pi*y)
-    """
 
     name = "Rastrigin"
 
@@ -139,15 +92,8 @@ class Rastrigin(TestFunction):
         gy = 2.0 * x[1] + 20.0 * np.pi * np.sin(2.0 * np.pi * x[1])
         return np.array([gx, gy], dtype=float)
 
-
-# =============================================================================
-# 2. Оптимизаторы на NumPy
-# =============================================================================
-
-
 @dataclass
 class OptimizerResult:
-    """Результат работы оптимизатора."""
 
     name: str
     history: Trajectory
@@ -157,7 +103,6 @@ class OptimizerResult:
 
 
 class NumPyOptimizer:
-    """Базовый класс оптимизатора на NumPy."""
 
     name = "NumPyOptimizer"
 
@@ -174,12 +119,7 @@ class NumPyOptimizer:
     def optimize(self, func: TestFunction, x0: Vector) -> OptimizerResult:
         raise NotImplementedError
 
-
 class GradientDescent(NumPyOptimizer):
-    """
-    Классический градиентный спуск:
-        w_{t+1} = w_t - eta * grad L(w_t)
-    """
 
     name = "GD"
 
@@ -216,13 +156,7 @@ class GradientDescent(NumPyOptimizer):
             converged=converged,
         )
 
-
 class SGDMomentum(NumPyOptimizer):
-    """
-    SGD с моментом Нестерова:
-        v_{t+1} = beta * v_t + eta * grad f(x_t - beta * v_t)
-        x_{t+1} = x_t - v_{t+1}
-    """
 
     name = "SGD+Momentum"
 
@@ -274,16 +208,7 @@ class SGDMomentum(NumPyOptimizer):
             converged=converged,
         )
 
-
 class AdamOptimizer(NumPyOptimizer):
-    """
-    Adam:
-        m_t = beta1 * m_{t-1} + (1 - beta1) * g_t
-        v_t = beta2 * v_{t-1} + (1 - beta2) * g_t^2
-        m_hat = m_t / (1 - beta1^t)
-        v_hat = v_t / (1 - beta2^t)
-        w_{t+1} = w_t - eta * m_hat / (sqrt(v_hat) + eps)
-    """
 
     name = "Adam"
 
@@ -344,17 +269,7 @@ class AdamOptimizer(NumPyOptimizer):
             converged=converged,
         )
 
-
 class GeneticAlgorithm:
-    """
-    Генетический алгоритм с вещественным кодированием.
-
-    Используются:
-    - турнирная селекция;
-    - арифметический кроссовер;
-    - гауссова мутация;
-    - элитизм.
-    """
 
     name = "GA"
 
@@ -456,9 +371,7 @@ class GeneticAlgorithm:
             converged=converged,
         )
 
-
 class LBFGSOptimizer:
-    """Обёртка квазиньютоновского L-BFGS-B из scipy.optimize."""
 
     name = "L-BFGS"
 
@@ -499,12 +412,6 @@ class LBFGSOptimizer:
             converged=bool(result.success),
         )
 
-
-# =============================================================================
-# 3. Визуализация синтетических экспериментов
-# =============================================================================
-
-
 def ensure_output_dir() -> Path:
     # Папка результатов рядом с самим файлом скрипта,
     # независимо от текущей рабочей директории.
@@ -512,7 +419,6 @@ def ensure_output_dir() -> Path:
     output_dir = script_dir / "optimization_results"
     output_dir.mkdir(exist_ok=True)
     return output_dir
-
 
 def plot_trajectories(
     func: TestFunction,
@@ -523,7 +429,6 @@ def plot_trajectories(
     title: str,
     save_path: Path,
 ) -> None:
-    """Строит линии уровня функции и траектории оптимизаторов."""
     x_grid = np.linspace(xlim[0], xlim[1], 400)
     y_grid = np.linspace(ylim[0], ylim[1], 400)
     X, Y = np.meshgrid(x_grid, y_grid)
@@ -554,7 +459,6 @@ def plot_trajectories(
         if trajectory.size == 0:
             continue
 
-       # Проверяем: это GD и это график Rosenbrock?
         highlight_gd = (result.name == "GD") and (func.name == "Rosenbrock")
         
         ax.plot(
@@ -572,7 +476,7 @@ def plot_trajectories(
             marker="o",
             s=35,
             edgecolor="black",
-            zorder=5,  # <--- ВЫНОСИМ НА ПЕРЕДНИЙ ПЛАН
+            zorder=5,  
         )
         ax.scatter(
             trajectory[-1, 0],
@@ -580,7 +484,7 @@ def plot_trajectories(
             marker="x",
             s=55,
             c="black",
-            zorder=10, # <--- ВЫНОСИМ НА САМЫЙ ПЕРЕДНИЙ ПЛАН
+            zorder=10, 
         )
 
     ax.set_xlim(xlim)
@@ -589,15 +493,12 @@ def plot_trajectories(
     ax.set_ylabel("y")
     ax.set_title(title)
     ax.grid(True, alpha=0.3)
-    # --- ДОБАВЛЯЕМ УСЛОВНЫЕ ОБОЗНАЧЕНИЯ ---
     from matplotlib.lines import Line2D
-    # Создаем невидимые объекты-маркеры для легенды
     start_marker = Line2D([0], [0], marker='o', color='w', label='Старт', 
                           markerfacecolor='tab:red', markeredgecolor='black', markersize=8)
     end_marker = Line2D([0], [0], marker='x', color='black', label='Финиш', 
                         markeredgewidth=2, markersize=8)
     
-    # Получаем текущие элементы легенды (линии) и добавляем к ним маркеры
     handles, labels = ax.get_legend_handles_labels()
     handles.extend([start_marker, end_marker])
     
@@ -615,7 +516,6 @@ def plot_convergence(
     title: str,
     save_path: Path,
 ) -> None:
-    """Строит кривые сходимости log(f(w) - f*) от номера итерации."""
     fig, ax = plt.subplots(figsize=(8, 6))
 
     for optimizer in optimizers:
@@ -645,10 +545,6 @@ def rastrigin_stability_experiment(
     seed: int = 42,
     save_path: Optional[Path] = None,
 ) -> Tuple[float, float]:
-    """
-    Проверяет долю успешных запусков Adam и GA на Rastrigin
-    из n_starts случайных начальных точек.
-    """
     rng = np.random.default_rng(seed)
     func = Rastrigin()
 
@@ -697,11 +593,6 @@ def rastrigin_stability_experiment(
     return adam_rate, ga_rate
 
 def plot_lr_sensitivity(save_path: Path) -> None:
-    """
-    Эксперимент 1: Чувствительность к скорости обучения (Learning Rate).
-    Демонстрирует расходимость GD при превышении условия устойчивости
-    и стабильность Adam благодаря адаптивному шагу.
-    """
     func = QuadraticBowl()
     x0 = np.array([2.0, 1.0], dtype=float)
     lrs = [1e-4, 1e-3, 1e-2, 1e-1, 0.25]  # Сетка из задания
@@ -709,15 +600,12 @@ def plot_lr_sensitivity(save_path: Path) -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
-    # --- График для GD ---
     for lr in lrs:
         opt = GradientDescent(lr=lr, max_iter=iterations)
         res = opt.optimize(func, x0)
         losses = np.asarray(res.loss_history)
         losses = np.maximum(losses, 1e-16)  # Защита от log(0)
         
-        # Если расходимость, логарифм улетит в бесконечность, 
-        # поэтому ограничим график по Y для красоты
         axes[0].semilogy(np.arange(losses.size), losses, label=f"lr={lr}")
 
     axes[0].set_title("GD: Чувствительность к Learning Rate")
@@ -727,7 +615,6 @@ def plot_lr_sensitivity(save_path: Path) -> None:
     axes[0].legend()
     axes[0].grid(True, which="both", alpha=0.3)
 
-    # --- График для Adam ---
     for lr in lrs:
         opt = AdamOptimizer(lr=lr, max_iter=iterations)
         res = opt.optimize(func, x0)
@@ -745,13 +632,8 @@ def plot_lr_sensitivity(save_path: Path) -> None:
     fig.tight_layout()
     fig.savefig(save_path, dpi=160)
     plt.close(fig)
-# =============================================================================
-# 4. ML-задача на PyTorch
-# =============================================================================
-
 
 class MLP(nn.Module):
-    """Двухслойный персептрон для бинарной классификации."""
 
     def __init__(
         self,
@@ -773,7 +655,6 @@ class MLP(nn.Module):
 def make_ml_tensors(
     seed: int = 42,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Создаёт датасет make_moons и возвращает train/test тензоры."""
     X, y = make_moons(n_samples=1000, noise=0.25, random_state=seed)
 
     X_train, X_test, y_train, y_test = train_test_split(
@@ -802,7 +683,6 @@ def evaluate_torch_model(
     y: torch.Tensor,
     criterion: nn.Module,
 ) -> Tuple[float, float]:
-    """Возвращает loss и accuracy на выборке."""
     model.eval()
     with torch.no_grad():
         logits = model(X).squeeze(-1)
@@ -819,7 +699,6 @@ def train_torch_classifier(
     weight_decay: float = 1e-4,
     seed: int = 42,
 ) -> Dict[str, List[float]]:
-    """Обучает MLP с выбранным оптимизатором и возвращает историю."""
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -913,7 +792,6 @@ def plot_ml_results(
     histories: Dict[str, Dict[str, List[float]]],
     save_path: Path,
 ) -> None:
-    """Строит графики Train/Test Loss и Train/Test Accuracy по эпохам."""
     fig, axes = plt.subplots(2, 1, figsize=(10, 9), sharex=True)
 
     for name, history in histories.items():
@@ -956,18 +834,8 @@ def plot_ml_results(
     fig.savefig(save_path, dpi=160)
     plt.close(fig)
 
-
-# =============================================================================
-# 5. Основной сценарий экспериментов
-# =============================================================================
-
-
 def main() -> None:
     output_dir = ensure_output_dir()
-
-    # -------------------------------------------------------------------------
-    # Эксперимент 1. QuadraticBowl: траектории и сходимость.
-    # -------------------------------------------------------------------------
     quadratic = QuadraticBowl()
     x0_quadratic = np.array([2.0, 1.0], dtype=float)
 
@@ -996,15 +864,9 @@ def main() -> None:
         save_path=output_dir / "quadratic_convergence.png",
     )
 
-    # --- ДОБАВЛЯЕМ НОВЫЙ ВЫЗОВ ---
     plot_lr_sensitivity(
         save_path=output_dir / "lr_sensitivity.png"
     )
-    # ------------------------------
-
-    # -------------------------------------------------------------------------
-    # Эксперимент 2. Rosenbrock: траектории и сходимость.
-    # -------------------------------------------------------------------------
     rosenbrock = Rosenbrock()
     x0_rosenbrock = np.array([-1.2, 1.0], dtype=float)
 
@@ -1033,9 +895,6 @@ def main() -> None:
         save_path=output_dir / "rosenbrock_convergence.png",
     )
 
-    # -------------------------------------------------------------------------
-    # Эксперимент 3. Rastrigin: Adam vs GA, 100 случайных стартов.
-    # -------------------------------------------------------------------------
     adam_rate, ga_rate = rastrigin_stability_experiment(
         n_starts=100,
         seed=42,
@@ -1046,9 +905,6 @@ def main() -> None:
     print(f"  Adam: {adam_rate:.1f}%")
     print(f"  GA:   {ga_rate:.1f}%")
 
-    # -------------------------------------------------------------------------
-    # Эксперимент 4. MLP на make_moons: сравнение torch-оптимизаторов.
-    # -------------------------------------------------------------------------
     ml_histories: Dict[str, Dict[str, List[float]]] = {}
 
     torch_experiments = [
