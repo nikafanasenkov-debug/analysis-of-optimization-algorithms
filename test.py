@@ -176,8 +176,7 @@ def main():
     print("3. Построение контурного графика границы решений...")
     plot_mlp_decision_boundary(val_model, X_train, y_train, X_test, y_test, output_dir / "mlp_decision_boundary.png")
     
-    print(f"\n✅ Готово! Все графики успешно сохранены в папку: {output_dir.resolve()}")
-    print("Теперь вы можете вставить их в раздел 'ВЕРИФИКАЦИЯ И ВАЛИДАЦИЯ' вашего отчета.")
+    print(f"\n Все графики сохранены в папку: {output_dir.resolve()}")
 
 if __name__ == "__main__":
     main()
